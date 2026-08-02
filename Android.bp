@@ -1,0 +1,181 @@
+// Copyright (C) 2026 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Applies to the build files here. The APKs themselves are third-party and
+// carry their own licenses, declared per module below.
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+apex_key {
+    name: "net.f104a.apex.prebuilts.key",
+    public_key: "net.f104a.apex.prebuilts.avbpubkey",
+    private_key: "net.f104a.apex.prebuilts.pem",
+}
+
+android_app_certificate {
+    name: "net.f104a.apex.prebuilts.certificate",
+    certificate: "net.f104a.apex.prebuilts",
+}
+
+// The APKs below are taken verbatim from https://f-droid.org/repo and must stay
+// bit-identical to what that repo serves: the whole point of shipping them this
+// way is that a user can later update them in place from F-Droid, which only
+// works while the signature keeps verifying against the same signer.
+//
+// That is what `preprocessed: true` is for. It implies presigned and, unlike
+// plain `presigned: true`, it makes Soong copy the APK through untouched
+// instead of running it past zipalign. For a targetSdkVersion >= 30 app that is
+// not optional - check_prebuilt_presigned_apk.py rejects presigned-but-not-
+// preprocessed APKs outright, because such apps must carry a v2/v3 signature
+// and any repacking would invalidate it.
+//
+// preprocessed also brings validation of its own: the APK has to be zipaligned
+// to 4 bytes with uncompressed lib/**/*.so, and, for a privileged app, to carry
+// uncompressed dex. All three below satisfy the first two, so only NeoStore -
+// which is privileged and ships deflated dex - sets
+// skip_preprocessed_apk_checks; see the comment there. Do not add that property
+// to the other two: Soong errors out if it is set on an APK with nothing to
+// skip.
+//
+// dexpreopt is not disabled explicitly: apps that end up inside an APEX and are
+// not apex system server jars get it turned off by Soong anyway, so these ship
+// as plain dex and are compiled by ART's background dexopt on device.
+//
+// apex_available names only this APEX, so nothing can pull the APKs into
+// /product/app behind our back - the APEX is the single delivery vehicle.
+
+license {
+    name: "net.f104a.apex.prebuilts.nextcloud_license",
+    package_name: "Nextcloud Android client",
+    license_kinds: ["SPDX-license-identifier-GPL-2.0-only"],
+    license_text: ["licenses/GPL-2.0-only.txt"],
+}
+
+// com.nextcloud.client 34.1.0 (340010090)
+// Signer SHA-256: 5709576f9d6c6a7687dd5d56b269d1fa5e379702b91bc83f39fd7b7c597c1b83
+android_app_import {
+    name: "Nextcloud",
+    licenses: ["net.f104a.apex.prebuilts.nextcloud_license"],
+    apk: "apk/com.nextcloud.client_340010090.apk",
+    preprocessed: true,
+    apex_available: ["net.f104a.apex.prebuilts"],
+}
+
+license {
+    name: "net.f104a.apex.prebuilts.neostore_license",
+    package_name: "Neo Store",
+    license_kinds: ["SPDX-license-identifier-GPL-3.0-or-later"],
+    license_text: ["licenses/GPL-3.0-or-later.txt"],
+}
+
+// com.machiav3lli.fdroid 1.2.6 (1209)
+// Signer SHA-256: 6d8fa0e2d8f4c1d811b85cc733e87d5dac666740c5d73238e2375b81a11761b5
+android_app_import {
+    name: "NeoStore",
+    licenses: ["net.f104a.apex.prebuilts.neostore_license"],
+    apk: "apk/com.machiav3lli.fdroid_1209.apk",
+    preprocessed: true,
+
+    // Neo Store is the store for everything else on the device, so it holds
+    // INSTALL_PACKAGES and installs to priv-app/ instead of app/. The
+    // permission is signature|privileged and only takes effect together with
+    // the allowlist below - a priv-app requesting a privileged permission that
+    // is not allowlisted makes PackageManagerService refuse to boot.
+    privileged: true,
+
+    // F-Droid deflates classes.dex, and a privileged app is expected to ship it
+    // stored (DONT_UNCOMPRESS_PRIV_APPS_DEXS is not set here). Honouring that
+    // would mean repacking the APK, which would invalidate the upstream
+    // signature and break in-place updates from F-Droid - the whole reason
+    // these are preprocessed. So the check is skipped instead.
+    //
+    // Note this turns off the zipalign and uncompressed-lib checks for this APK
+    // too, since the property is all-or-nothing; both still hold for 1.2.6.
+    // Uncompressed dex only buys a smaller runtime footprint, and apps in an
+    // APEX are not dexpreopted anyway, so ART compiles this one in the
+    // background either way.
+    skip_preprocessed_apk_checks: true,
+
+    apex_available: ["net.f104a.apex.prebuilts"],
+}
+
+// Allowlist for the privileged permissions NeoStore requests above. It is
+// carried by the APEX itself because SystemConfig only honours an apk-in-apex
+// allowlist found under /apex/<module>/etc/permissions - see the file's own
+// comment. No apex_available here: prebuilt_etc is not an ApexModule, so the
+// property does not exist on it; no_full_install keeps it from also landing in
+// /product/etc/permissions.
+prebuilt_etc {
+    name: "privapp-permissions-com.machiav3lli.fdroid.xml",
+    src: "permissions/privapp-permissions-com.machiav3lli.fdroid.xml",
+    sub_dir: "permissions",
+    no_full_install: true,
+}
+
+license {
+    name: "net.f104a.apex.prebuilts.breezyweather_license",
+    package_name: "Breezy Weather",
+    license_kinds: ["SPDX-license-identifier-LGPL-3.0-only"],
+    license_text: ["licenses/LGPL-3.0-only.txt"],
+}
+
+// org.breezyweather 6.2.1_freenet (60201)
+// Signer SHA-256: 29d435f70aa9aec3c1faff7f7ffa6e15785088d87f06ecfcab9c3cc62dc269d8
+android_app_import {
+    name: "BreezyWeather",
+    licenses: ["net.f104a.apex.prebuilts.breezyweather_license"],
+    apk: "apk/org.breezyweather_60201.apk",
+    preprocessed: true,
+    apex_available: ["net.f104a.apex.prebuilts"],
+}
+
+apex {
+    name: "net.f104a.apex.prebuilts",
+    manifest: "manifest.json",
+    file_contexts: "file_contexts",
+    key: "net.f104a.apex.prebuilts.key",
+    certificate: ":net.f104a.apex.prebuilts.certificate",
+    min_sdk_version: "36",
+
+    // Bundled applications are product content, not platform, so this follows
+    // net.f104a.apex.apns and installs to /product/apex. Beyond matching where
+    // the payload belongs, product_specific takes the APEX out of
+    // apexBundle.Platform(), which is what would otherwise force file_contexts
+    // to live under system/sepolicy/ instead of next to the APEX.
+    //
+    // It also decides where the apps land: PackageManagerService resolves an
+    // APEX to the scan partition its preinstalled .apex sits on, so these are
+    // scanned as product system apps (see InitAppsHelper.resolveApexToScanPartition).
+    product_specific: true,
+
+    // Shipping the apps this way is only worth it if they can be replaced
+    // without a full OTA, which is what forces min_sdk_version above.
+    updatable: true,
+
+    // Installed to /apex/net.f104a.apex.prebuilts/{app,priv-app}/<module>/<module>.apk
+    // and picked up from there by PackageManagerService on boot. Which of the
+    // two directories an app lands in follows its `privileged` property.
+    apps: [
+        "Nextcloud",
+        "NeoStore",
+        "BreezyWeather",
+    ],
+
+    // Privileged permission allowlist for the priv-app above, landing in
+    // /apex/net.f104a.apex.prebuilts/etc/permissions/.
+    prebuilts: [
+        "privapp-permissions-com.machiav3lli.fdroid.xml",
+    ],
+}

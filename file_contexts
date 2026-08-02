@@ -1,0 +1,11 @@
+#############################
+# APEX contents
+#
+# App-only APEX: three APKs under app/ and priv-app/, a privapp permission
+# allowlist under etc/permissions/, and the apex manifest - nothing executable
+# of our own. system_file is what every app-bearing APEX in AOSP labels its
+# payload with (see system/sepolicy/apex/com.android.devicelock-file_contexts) -
+# the apps and the allowlist are scanned and opened for reading by system_server,
+# and once installed the apps run out of their own data directories.
+#
+(/.*)?                          u:object_r:system_file:s0

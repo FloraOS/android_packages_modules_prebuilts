@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Neo Store ships in this APEX as a priv-app so it can act as a package
+  installer without routing every install through the package installer UI.
+
+  This file has to live inside the APEX rather than in /product/etc/permissions:
+  SystemConfig only accepts a privapp allowlist for an apk-in-apex from
+  /apex/<module>/etc/permissions and keys it by the module name it was found
+  under (SystemConfig.readApexPrivAppPermissions). An allowlist on the system
+  image is ignored for such a package, with a warning from AppIdPermissionPolicy.
+-->
+<permissions>
+    <privapp-permissions package="com.machiav3lli.fdroid">
+        <permission name="android.permission.INSTALL_PACKAGES"/>
+    </privapp-permissions>
+</permissions>
